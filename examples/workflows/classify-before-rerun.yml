@@ -61,8 +61,8 @@ jobs:
           {
             echo "### Quelor failure classification"
             echo ""
-            printf -- "- Classification: \\`%s\\`\n" "$class"
-            printf -- "- Rule: \\`%s\\`\n" "${rule_id:-none}"
+            printf -- '- Classification: %s\n' "$class"
+            printf -- '- Rule: %s\n' "${rule_id:-none}"
             echo "- Source run: [View workflow run]($RUN_URL)"
           } >> "$GITHUB_STEP_SUMMARY"
 
