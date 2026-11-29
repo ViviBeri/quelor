@@ -79,6 +79,10 @@ Exit codes are as in "Try it in 2 minutes" above. The Action sets the `verdict` 
 - A **decision trace** as JSONL with a published schema ([schema/trace.v1.json](schema/trace.v1.json)) and optional OpenTelemetry spans.
 - Benchmarks with published methodology ([docs/benchmarks.md](docs/benchmarks.md)): `go run ./cmd/quelor-bench`.
 
+## Re-runs
+
+Classify failed GitHub Actions runs before spending runner minutes on a retry. The [classify-before-rerun workflow](examples/workflows/classify-before-rerun.yml) re-runs failed jobs only for `flaky` and `dependency-unavailable` outcomes, and only on the first attempt. `resource-exhausted`, `real-defect`, and `unknown` outcomes are not retried.
+
 ## What it is not
 
 - Not a durable execution engine. Temporal, Hatchet, Inngest and friends run already-admitted work.
