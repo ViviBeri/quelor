@@ -1,0 +1,30 @@
+name: Lint workflow examples
+
+on:
+  push:
+    paths:
+      - 'examples/workflows/**'
+      - '.github/workflows/lint-examples.yml'
+  pull_request:
+    paths:
+      - 'examples/workflows/**'
+      - '.github/workflows/lint-examples.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Lint workflow examples
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 examples/workflows/classify-before-rerun.yml
