@@ -81,7 +81,7 @@ Exit codes are as in "Try it in 2 minutes" above. The Action sets the `verdict` 
 
 ## Re-runs
 
-Classify failed GitHub Actions runs before spending runner minutes on a retry. The [classify-before-rerun workflow](examples/workflows/classify-before-rerun.yml) re-runs failed jobs only for `flaky` and `dependency-unavailable` outcomes, and only on the first attempt. `resource-exhausted`, `real-defect`, and `unknown` outcomes are not retried.
+Classify failed GitHub Actions runs before spending runner minutes on a retry. The [classify-before-rerun workflow](examples/workflows/classify-before-rerun.yml) is restricted to failed pushes to `main` and the first attempt. It retries only `flaky` and `dependency-unavailable` outcomes when common real-defect signatures are absent from the failed logs; ambiguous cases are not retried. `resource-exhausted`, `real-defect`, and `unknown` outcomes are not retried. The log-signature guard is conservative, not a substitute for fixing classifier false positives (see [#17](https://github.com/coherera/quelor/issues/17)).
 
 ## What it is not
 
