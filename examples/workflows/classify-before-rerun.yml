@@ -58,11 +58,11 @@ jobs:
           esac
 
           # Quelor v0.2.0 can classify real test/build failures as transient.
-          # Fail closed if logs contain common defect signatures. This check
-          # intentionally favors missed retries over retrying a real defect.
+          # Fail closed on common defect signatures; missed retries are safer
+          # than automatically retrying a real defect.
           retry_allowed=false
           if [[ "$class" == "flaky" || "$class" == "dependency-unavailable" ]]; then
-            if ! grep -Eiq --               '--- FAIL:|(^|[[:space:]])FAIL[[:space:]]|panic:|Traceback \(most recent call last\):|AssertionError|Tests:[[:space:]]+[0-9]+[[:space:]]+failed|error TS[0-9]+'               "$failed_log"; then
+            if ! grep -Eiq -- '--- FAIL:|(^|[[:space:]])FAIL[[:space:]]|panic:|Traceback \(most recent call last\):|AssertionError|Tests:[[:space:]]+[0-9]+[[:space:]]+failed|error TS[0-9]+' "$failed_log"; then
               retry_allowed=true
             fi
           fi
