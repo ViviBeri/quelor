@@ -1,0 +1,98 @@
+# Reference workflow: classify a failed CI run before spending runner minutes on a retry.
+# Copy this file into .github/workflows to activate it.
+name: classify-before-rerun
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  classify:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      class: ${{ steps.classify.outputs.class }}
+      rule_id: ${{ steps.classify.outputs.rule_id }}
+      retry_allowed: ${{ steps.classify.outputs.retry_allowed }}
+    steps:
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.0'
+
+      - name: Install pinned Quelor CLI
+        run: go install github.com/coherera/quelor/cmd/quelor@v0.2.0
+
+      - name: Classify failed workflow logs
+        id: classify
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+
+          failed_log="$(mktemp)"
+          trap 'rm -f "$failed_log"' EXIT
+          gh run view "$RUN_ID" --log-failed > "$failed_log"
+
+          classification="$("$(go env GOPATH)/bin/quelor" classify --exit-code 1 --log-file "$failed_log")"
+          read -r class rule_field <<< "$classification"
+          rule_id="${rule_field#rule=}"
+
+          case "$class" in
+            resource-exhausted|dependency-unavailable|flaky|real-defect|unknown)
+              ;;
+            *)
+              echo "Unexpected Quelor classification: $class" >&2
+              exit 1
+              ;;
+          esac
+
+          # Quelor v0.2.0 can classify real test/build failures as transient.
+          # Fail closed on common defect signatures; missed retries are safer
+          # than automatically retrying a real defect.
+          retry_allowed=false
+          if [[ "$class" == "flaky" || "$class" == "dependency-unavailable" ]]; then
+            if ! grep -Eiq -- '--- FAIL:|(^|[[:space:]])FAIL[[:space:]]|panic:|Traceback \(most recent call last\):|AssertionError|Tests:[[:space:]]+[0-9]+[[:space:]]+failed|error TS[0-9]+' "$failed_log"; then
+              retry_allowed=true
+            fi
+          fi
+
+          {
+            printf 'class=%s\n' "$class"
+            printf 'rule_id=%s\n' "$rule_id"
+            printf 'retry_allowed=%s\n' "$retry_allowed"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Quelor failure classification"
+            echo ""
+            printf -- '- Classification: %s\n' "$class"
+            printf -- '- Rule: %s\n' "${rule_id:-none}"
+            printf -- '- Automatic retry allowed: %s\n' "$retry_allowed"
+            echo "- Source run: [View workflow run]($RUN_URL)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  rerun:
+    needs: classify
+    if: needs.classify.outputs.retry_allowed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Re-run failed jobs once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh run rerun "$RUN_ID" --failed

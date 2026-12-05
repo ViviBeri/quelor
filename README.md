@@ -79,6 +79,10 @@ Exit codes are as in "Try it in 2 minutes" above. The Action sets the `verdict` 
 - A **decision trace** as JSONL with a published schema ([schema/trace.v1.json](schema/trace.v1.json)) and optional OpenTelemetry spans.
 - Benchmarks with published methodology ([docs/benchmarks.md](docs/benchmarks.md)): `go run ./cmd/quelor-bench`.
 
+## Re-runs
+
+Classify failed GitHub Actions runs before spending runner minutes on a retry. The [classify-before-rerun workflow](examples/workflows/classify-before-rerun.yml) is restricted to failed pushes to `main` and the first attempt. It retries only `flaky` and `dependency-unavailable` outcomes when common real-defect signatures are absent from the failed logs; ambiguous cases are not retried. `resource-exhausted`, `real-defect`, and `unknown` outcomes are not retried. The log-signature guard is conservative, not a substitute for fixing classifier false positives (see [#17](https://github.com/coherera/quelor/issues/17)).
+
 ## What it is not
 
 - Not a durable execution engine. Temporal, Hatchet, Inngest and friends run already-admitted work.
