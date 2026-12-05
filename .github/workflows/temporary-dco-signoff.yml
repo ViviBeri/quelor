@@ -52,10 +52,10 @@ jobs:
           git config user.email "vivi.niit@gmail.com"
 
           git remote add upstream https://github.com/coherera/quelor.git
-          git fetch --no-tags origin "$TARGET_BRANCH"
+          git fetch --no-tags origin "$TARGET_BRANCH:refs/remotes/origin/$TARGET_BRANCH"
           git fetch --no-tags upstream main
 
-          git checkout -B "$TARGET_BRANCH" "FETCH_HEAD"
+          git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
           ACTUAL_HEAD="$(git rev-parse HEAD)"
           if [[ "$ACTUAL_HEAD" != "$EXPECTED_HEAD_SHA" ]]; then
             echo "::error::PR branch moved. Expected $EXPECTED_HEAD_SHA but found $ACTUAL_HEAD."
