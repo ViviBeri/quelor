@@ -114,3 +114,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are accepted under the Dev
 ---
 
 Quelor is built and maintained by [ARAMAI](https://aramai.net). Apache-2.0.
+
+## Daily repository maintenance
+
+<!-- DAILY_MAINTENANCE_TIMESTAMP -->2026-12-16 09:14:29 IST<!-- /DAILY_MAINTENANCE_TIMESTAMP -->
